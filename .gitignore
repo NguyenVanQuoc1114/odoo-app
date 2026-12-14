@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Security & CI reports
+*.json
+!helm/**/*.json
+!addons/**/*.json
+trivy-report*
+gitleaks-report*
+checkov-report*
+.scannerwork/
+
+# Local K8s & IDE
+*.kubeconfig
+kubeconfig*
+.vscode/
+.idea/
+.DS_Store

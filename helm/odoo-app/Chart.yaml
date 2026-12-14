@@ -1,0 +1,12 @@
+apiVersion: v2
+name: odoo-app
+description: Production-ready Helm Chart for Odoo 17 and PostgreSQL 15 on RKE2 (Longhorn + Nginx Ingress + Docker Hub)
+type: application
+version: 0.1.0
+appVersion: "17.0"
+keywords:
+  - odoo
+  - erp
+  - postgresql
+  - rke2
+  - longhorn

@@ -1,0 +1,15 @@
+Odoo 17 + PostgreSQL 15 đã được triển khai thành công!
+
+Release: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+StorageClass: {{ .Values.global.storageClass }}
+{{- if .Values.ingress.enabled }}
+IngressClass: {{ .Values.ingress.className }}
+URL:
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}
+{{- end }}
+{{- end }}
+
+Kiểm tra trạng thái pods:
+  kubectl get pods,pvc,ingress -n {{ .Release.Namespace }}

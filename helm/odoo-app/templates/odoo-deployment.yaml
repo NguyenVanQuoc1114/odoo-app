@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "odoo-app.fullname" . }}-odoo
+  labels:
+    {{- include "odoo-app.labels" . | nindent 4 }}
+    {{- include "odoo-app.odooSelectorLabels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.odoo.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "odoo-app.odooSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "odoo-app.labels" . | nindent 8 }}
+        {{- include "odoo-app.odooSelectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "odoo-app.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 101
+      initContainers:
+        - name: wait-for-postgres
+          image: "{{ .Values.postgresql.image.repository }}:{{ .Values.postgresql.image.tag }}"
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            capabilities:
+              drop:
+                - ALL
+          command:
+            - /bin/sh
+            - -c
+            - |
+              until pg_isready -h {{ include "odoo-app.fullname" . }}-postgresql -p {{ .Values.postgresql.service.port }} -U "$POSTGRES_USER"; do
+                echo "Waiting for PostgreSQL..."
+                sleep 2
+              done
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "odoo-app.fullname" . }}-secret
+                  key: POSTGRES_USER
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+      containers:
+        - name: odoo
+          image: "{{ .Values.odoo.image.repository }}:{{ .Values.odoo.image.tag }}"
+          imagePullPolicy: {{ .Values.odoo.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8069
+              protocol: TCP
+            - name: longpolling
+              containerPort: 8072
+              protocol: TCP
+          env:
+            - name: HOST
+              value: {{ include "odoo-app.fullname" . }}-postgresql
+            - name: PORT
+              value: {{ .Values.postgresql.service.port | quote }}
+            - name: USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "odoo-app.fullname" . }}-secret
+                  key: POSTGRES_USER
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "odoo-app.fullname" . }}-secret
+                  key: POSTGRES_PASSWORD
+          {{- if .Values.odoo.extraArgs }}
+          args:
+            {{- toYaml .Values.odoo.extraArgs | nindent 12 }}
+          {{- end }}
+          {{- if .Values.odoo.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.odoo.livenessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.odoo.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.odoo.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.odoo.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.odoo.livenessProbe.failureThreshold }}
+          {{- end }}
+          {{- if .Values.odoo.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.odoo.readinessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.odoo.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.odoo.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.odoo.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.odoo.readinessProbe.failureThreshold }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.odoo.resources | nindent 12 }}
+          volumeMounts:
+            - name: odoo-filestore
+              mountPath: /var/lib/odoo
+            - name: odoo-config
+              mountPath: /etc/odoo/odoo.conf
+              subPath: odoo.conf
+              readOnly: true
+      volumes:
+        - name: odoo-filestore
+          {{- if .Values.odoo.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "odoo-app.fullname" . }}-odoo-filestore
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: odoo-config
+          configMap:
+            name: {{ include "odoo-app.fullname" . }}-config

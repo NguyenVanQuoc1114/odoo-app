@@ -1,0 +1,53 @@
+# Values for local development / Kind Kubernetes cluster
+global:
+  # Kind sử dụng local-path-provisioner với StorageClass "standard"
+  storageClass: "standard"
+
+odoo:
+  replicaCount: 1
+  image:
+    repository: "odoo-app"
+    tag: "dev"
+    pullPolicy: IfNotPresent
+
+  adminPassword: "dev-odoo-master-pass"
+
+  persistence:
+    enabled: true
+    size: 1Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+postgresql:
+  auth:
+    username: "odoo"
+    password: "dev-postgres-pass"
+    database: "postgres"
+
+  persistence:
+    enabled: true
+    size: 2Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 384Mi
+
+ingress:
+  enabled: true
+  className: "nginx"
+  hosts:
+    - host: odoo.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []

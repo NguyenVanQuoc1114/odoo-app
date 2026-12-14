@@ -1,0 +1,105 @@
+# Default values for odoo-app (RKE2-ready defaults)
+global:
+  # Chốt StorageClass mặc định cho RKE2
+  storageClass: "longhorn"
+
+odoo:
+  replicaCount: 1
+  image:
+    # Chốt Registry mặc định: Docker Hub
+    repository: "docker.io/your-dockerhub-user/odoo-app"
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+  # Database connection & admin settings (override via Secret / CI/CD)
+  adminPassword: "ChangeMeOdooMasterPass!"
+  extraArgs: []
+
+  service:
+    type: ClusterIP
+    port: 8069
+    longpollingPort: 8072
+
+  persistence:
+    enabled: true
+    accessMode: ReadWriteOnce
+    size: 10Gi
+    # Nếu để trống sẽ tự động dùng global.storageClass ("longhorn")
+    storageClass: ""
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1536Mi
+
+  livenessProbe:
+    enabled: true
+    path: /web/health
+    initialDelaySeconds: 60
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 6
+
+  readinessProbe:
+    enabled: true
+    path: /web/health
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+
+postgresql:
+  image:
+    repository: "docker.io/library/postgres"
+    tag: "15-alpine"
+    pullPolicy: IfNotPresent
+
+  auth:
+    username: "odoo"
+    password: "ChangeMePostgresPass!"
+    database: "postgres"
+
+  service:
+    port: 5432
+
+  persistence:
+    enabled: true
+    accessMode: ReadWriteOnce
+    size: 10Gi
+    # Nếu để trống sẽ tự động dùng global.storageClass ("longhorn")
+    storageClass: ""
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+ingress:
+  enabled: true
+  # Chốt IngressClass mặc định cho RKE2
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "200m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+  hosts:
+    - host: odoo.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: odoo-tls
+  #    hosts:
+  #      - odoo.example.com
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: false
+  name: ""

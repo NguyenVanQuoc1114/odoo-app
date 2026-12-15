@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "odoo-app.fullname" . }}-odoo
+  labels:
+    {{- include "odoo-app.labels" . | nindent 4 }}
+    {{- include "odoo-app.odooSelectorLabels" . | nindent 4 }}
+spec:
+  type: {{ .Values.odoo.service.type }}
+  ports:
+    - port: {{ .Values.odoo.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+    - port: {{ .Values.odoo.service.longpollingPort }}
+      targetPort: longpolling
+      protocol: TCP
+      name: longpolling
+  selector:
+    {{- include "odoo-app.odooSelectorLabels" . | nindent 4 }}

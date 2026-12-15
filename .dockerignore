@@ -1,0 +1,13 @@
+.git
+.gitignore
+.scannerwork
+helm
+Jenkinsfile
+README.md
+sonar-project.properties
+*.md
+*.json
+__pycache__
+*.pyc
+.vscode
+.idea

@@ -6,10 +6,14 @@ LABEL org.opencontainers.image.title="odoo-app" \
 
 USER root
 
-# Patch OS-level security vulnerabilities (CVEs) in base image
+# Patch OS-level security vulnerabilities (CVEs) and rtlcss source-map-js (CVE-2026-93749)
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/rtlcss/node_modules/source-map-js \
+    && mkdir -p /usr/local/lib/node_modules/rtlcss/node_modules/source-map-js \
+    && curl -fsSL https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz \
+       | tar -xz --strip-components=1 -C /usr/local/lib/node_modules/rtlcss/node_modules/source-map-js
 
 # Copy custom addons and default configuration
 COPY --chown=odoo:odoo ./addons /mnt/extra-addons

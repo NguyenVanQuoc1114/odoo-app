@@ -6,6 +6,11 @@ LABEL org.opencontainers.image.title="odoo-app" \
 
 USER root
 
+# Patch OS-level security vulnerabilities (CVEs) in base image
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy custom addons and default configuration
 COPY --chown=odoo:odoo ./addons /mnt/extra-addons
 COPY --chown=odoo:odoo ./config/odoo.conf /etc/odoo/odoo.conf

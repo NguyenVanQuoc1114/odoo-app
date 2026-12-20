@@ -15,10 +15,10 @@ spec:
       args: ["sleep 99d"]
       resources:
         requests:
-          cpu: 100m
-          memory: 128Mi
+          cpu: 25m
+          memory: 64Mi
         limits:
-          cpu: 300m
+          cpu: 500m
           memory: 256Mi
     - name: sonar
       image: sonarsource/sonar-scanner-cli:latest
@@ -26,10 +26,10 @@ spec:
       args: ["sleep 99d"]
       resources:
         requests:
-          cpu: 200m
-          memory: 512Mi
+          cpu: 25m
+          memory: 128Mi
         limits:
-          cpu: 500m
+          cpu: 1000m
           memory: 1Gi
     - name: checkov
       image: bridgecrew/checkov:latest
@@ -37,10 +37,10 @@ spec:
       args: ["sleep 99d"]
       resources:
         requests:
-          cpu: 200m
-          memory: 512Mi
+          cpu: 25m
+          memory: 128Mi
         limits:
-          cpu: 500m
+          cpu: 1000m
           memory: 1Gi
     - name: kaniko
       image: gcr.io/kaniko-project/executor:debug
@@ -48,8 +48,8 @@ spec:
       args: ["sleep 99d"]
       resources:
         requests:
-          cpu: 500m
-          memory: 1Gi
+          cpu: 50m
+          memory: 128Mi
         limits:
           cpu: 1500m
           memory: 2Gi
@@ -59,10 +59,10 @@ spec:
       args: ["sleep 99d"]
       resources:
         requests:
-          cpu: 200m
-          memory: 512Mi
+          cpu: 25m
+          memory: 128Mi
         limits:
-          cpu: 500m
+          cpu: 1000m
           memory: 1Gi
     - name: crane
       image: gcr.io/go-containerregistry/crane:debug
@@ -70,10 +70,10 @@ spec:
       args: ["sleep 99d"]
       resources:
         requests:
-          cpu: 100m
-          memory: 128Mi
+          cpu: 25m
+          memory: 64Mi
         limits:
-          cpu: 300m
+          cpu: 500m
           memory: 256Mi
     - name: helm
       image: alpine/k8s:1.31.2
@@ -81,10 +81,10 @@ spec:
       args: ["sleep 99d"]
       resources:
         requests:
-          cpu: 100m
-          memory: 128Mi
+          cpu: 25m
+          memory: 64Mi
         limits:
-          cpu: 300m
+          cpu: 500m
           memory: 256Mi
 '''
         }

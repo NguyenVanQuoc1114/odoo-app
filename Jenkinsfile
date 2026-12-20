@@ -1,23 +1,137 @@
 pipeline {
-    agent any
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    app: odoo-devsecops-agent
+spec:
+  containers:
+    - name: jnlp
+      env:
+        - name: HTTP_PROXY
+          value: "http://10.0.14.246:3128"
+        - name: HTTPS_PROXY
+          value: "http://10.0.14.246:3128"
+        - name: NO_PROXY
+          value: "localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc"
+        - name: http_proxy
+          value: "http://10.0.14.246:3128"
+        - name: https_proxy
+          value: "http://10.0.14.246:3128"
+        - name: no_proxy
+          value: "localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc"
+    - name: gitleaks
+      image: zricethezav/gitleaks:latest
+      command: ["sh", "-c"]
+      args: ["sleep 99d"]
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+    - name: sonar
+      image: sonarsource/sonar-scanner-cli:latest
+      command: ["sh", "-c"]
+      args: ["sleep 99d"]
+      resources:
+        requests:
+          cpu: 25m
+          memory: 128Mi
+        limits:
+          cpu: 1000m
+          memory: 1Gi
+    - name: checkov
+      image: bridgecrew/checkov:latest
+      command: ["sh", "-c"]
+      args: ["sleep 99d"]
+      resources:
+        requests:
+          cpu: 25m
+          memory: 128Mi
+        limits:
+          cpu: 1000m
+          memory: 1Gi
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:debug
+      command: ["/busybox/sh", "-c"]
+      args: ["sleep 99d"]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 1500m
+          memory: 2Gi
+    - name: trivy
+      image: aquasec/trivy:latest
+      command: ["sh", "-c"]
+      args: ["sleep 99d"]
+      resources:
+        requests:
+          cpu: 25m
+          memory: 128Mi
+        limits:
+          cpu: 1000m
+          memory: 1Gi
+    - name: crane
+      image: gcr.io/go-containerregistry/crane:debug
+      command: ["/busybox/sh", "-c"]
+      args: ["sleep 99d"]
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+    - name: helm
+      image: alpine/k8s:1.31.2
+      command: ["sh", "-c"]
+      args: ["sleep 99d"]
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+'''
+        }
+    }
 
     parameters {
-        choice(name: 'DEPLOY_ENV', choices: ['dev', 'prod'], description: 'Target environment (values-dev.yaml or values-prod.yaml)')
-        string(name: 'DOCKERHUB_REPO', defaultValue: 'your-dockerhub-user/odoo-app', description: 'Docker Hub repository (username/image)')
+        choice(name: 'DEPLOY_ENV', choices: ['prod', 'dev'], description: 'Target environment (values-prod.yaml or values-dev.yaml)')
+        string(name: 'DEPLOY_NAMESPACE', defaultValue: 'odoo', description: 'Target Kubernetes namespace for Helm deployment')
+        string(name: 'DOCKERHUB_REPO', defaultValue: 'hqqviet/odoo-app', description: 'Docker Hub repository (username/image)')
         string(name: 'SONAR_SERVER', defaultValue: 'SonarQube', description: 'SonarQube server name configured in Jenkins')
         booleanParam(name: 'RUN_QUALITY_GATE', defaultValue: false, description: 'Wait for SonarQube Quality Gate result')
         booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip Helm deployment stage')
     }
 
     environment {
-        CHART_PATH       = 'helm/odoo-app'
-        DOCKERHUB_CREDS  = credentials('dockerhub-creds')
-        KUBECONFIG_FILE  = credentials('rke2-kubeconfig')
+        CHART_PATH      = 'helm/odoo-app'
+        IMAGE_TAR_PATH  = 'odoo-app-image.tar'
+        SQUID_PROXY_URL = 'http://10.0.14.246:3128'
+        SQUID_NO_PROXY  = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
+        HTTP_PROXY      = 'http://10.0.14.246:3128'
+        HTTPS_PROXY     = 'http://10.0.14.246:3128'
+        NO_PROXY        = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
+        http_proxy      = 'http://10.0.14.246:3128'
+        https_proxy     = 'http://10.0.14.246:3128'
+        no_proxy        = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
+        DOCKERHUB_CREDS = credentials('dockerhub-creds')
+        KUBECONFIG_FILE = credentials('rke2-kubeconfig')
     }
 
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
@@ -33,33 +147,37 @@ pipeline {
                     env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GIT_COMMIT_SHORT}"
                     env.FULL_IMAGE = "docker.io/${params.DOCKERHUB_REPO}:${env.IMAGE_TAG}"
                     env.LATEST_IMAGE = "docker.io/${params.DOCKERHUB_REPO}:latest"
-                    echo "Building image: ${env.FULL_IMAGE} (env: ${params.DEPLOY_ENV})"
+                    echo "Building image: ${env.FULL_IMAGE} (env: ${params.DEPLOY_ENV}, ns: ${params.DEPLOY_NAMESPACE})"
                 }
             }
         }
 
         stage('Secret Scan (Gitleaks)') {
             steps {
-                sh '''
-                    gitleaks detect \
-                      --source . \
-                      --report-format json \
-                      --report-path gitleaks-report.json \
-                      --redact \
-                      --verbose
-                '''
+                container('gitleaks') {
+                    sh '''
+                        gitleaks detect \
+                          --source . \
+                          --report-format json \
+                          --report-path gitleaks-report.json \
+                          --redact \
+                          --verbose
+                    '''
+                }
             }
         }
 
         stage('SAST & Code Quality (SonarQube)') {
             steps {
-                withSonarQubeEnv("${params.SONAR_SERVER}") {
-                    sh '''
-                        sonar-scanner \
-                          -Dsonar.projectKey=odoo-app \
-                          -Dsonar.sources=addons,config \
-                          -Dsonar.exclusions="**/helm/**,**/*.json"
-                    '''
+                container('sonar') {
+                    withSonarQubeEnv("${params.SONAR_SERVER}") {
+                        sh '''
+                            sonar-scanner \
+                              -Dsonar.projectKey=odoo-app \
+                              -Dsonar.sources=addons,config \
+                              -Dsonar.exclusions="**/helm/**,**/*.json"
+                        '''
+                    }
                 }
             }
         }
@@ -77,59 +195,75 @@ pipeline {
 
         stage('Helm Lint & IaC Scan (Checkov)') {
             steps {
-                sh '''
-                    helm lint "${CHART_PATH}" -f "${CHART_PATH}/values-${DEPLOY_ENV}.yaml"
-                    mkdir -p .rendered-manifests
-                    helm template odoo-app "${CHART_PATH}" \
-                      -f "${CHART_PATH}/values-${DEPLOY_ENV}.yaml" \
-                      > .rendered-manifests/manifests.yaml
-
-                    if command -v checkov >/dev/null 2>&1; then
+                container('helm') {
+                    sh '''
+                        helm lint "${CHART_PATH}" -f "${CHART_PATH}/values-${DEPLOY_ENV}.yaml"
+                        mkdir -p .rendered-manifests
+                        helm template odoo-app "${CHART_PATH}" \
+                          --namespace "${DEPLOY_NAMESPACE}" \
+                          -f "${CHART_PATH}/values-${DEPLOY_ENV}.yaml" \
+                          > .rendered-manifests/manifests.yaml
+                    '''
+                }
+                container('checkov') {
+                    sh '''
                         checkov -f Dockerfile -f .rendered-manifests/manifests.yaml \
                           --output cli --output json --output-file-path . \
                           --soft-fail
-                    else
-                        docker run --rm -v "${PWD}:/src" bridgecrew/checkov:latest \
-                          -f /src/Dockerfile -f /src/.rendered-manifests/manifests.yaml \
-                          --output cli --output json --output-file-path /src \
-                          --soft-fail
-                    fi
-                '''
+                    '''
+                }
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Build Image (Kaniko)') {
             steps {
-                sh '''
-                    docker build -t "${FULL_IMAGE}" -t "${LATEST_IMAGE}" .
-                '''
+                container('kaniko') {
+                    sh '''
+                        /kaniko/executor \
+                          --context "${PWD}" \
+                          --dockerfile "${PWD}/Dockerfile" \
+                          --destination "${FULL_IMAGE}" \
+                          --build-arg "http_proxy=${SQUID_PROXY_URL}" \
+                          --build-arg "https_proxy=${SQUID_PROXY_URL}" \
+                          --build-arg "HTTP_PROXY=${SQUID_PROXY_URL}" \
+                          --build-arg "HTTPS_PROXY=${SQUID_PROXY_URL}" \
+                          --build-arg "no_proxy=${SQUID_NO_PROXY}" \
+                          --build-arg "NO_PROXY=${SQUID_NO_PROXY}" \
+                          --no-push \
+                          --tar-path "${PWD}/${IMAGE_TAR_PATH}"
+                    '''
+                }
             }
         }
 
         stage('Container Vulnerability Scan (Trivy)') {
             steps {
-                sh '''
-                    trivy image \
-                      --format json \
-                      --output trivy-report.json \
-                      "${FULL_IMAGE}" || true
+                container('trivy') {
+                    sh '''
+                        trivy image \
+                          --input "${IMAGE_TAR_PATH}" \
+                          --format json \
+                          --output trivy-report.json || true
 
-                    trivy image \
-                      --exit-code 1 \
-                      --severity CRITICAL,HIGH \
-                      --ignore-unfixed \
-                      "${FULL_IMAGE}"
-                '''
+                        trivy image \
+                          --input "${IMAGE_TAR_PATH}" \
+                          --exit-code 1 \
+                          --severity CRITICAL,HIGH \
+                          --ignore-unfixed
+                    '''
+                }
             }
         }
 
-        stage('Push to Docker Hub') {
+        stage('Push to Docker Hub (Crane)') {
             steps {
-                sh '''
-                    echo "${DOCKERHUB_CREDS_PSW}" | docker login docker.io -u "${DOCKERHUB_CREDS_USR}" --password-stdin
-                    docker push "${FULL_IMAGE}"
-                    docker push "${LATEST_IMAGE}"
-                '''
+                container('crane') {
+                    sh '''
+                        crane auth login docker.io -u "${DOCKERHUB_CREDS_USR}" -p "${DOCKERHUB_CREDS_PSW}"
+                        crane push "${IMAGE_TAR_PATH}" "${FULL_IMAGE}"
+                        crane tag "${FULL_IMAGE}" latest
+                    '''
+                }
             }
         }
 
@@ -138,22 +272,25 @@ pipeline {
                 expression { return !params.SKIP_DEPLOY }
             }
             steps {
-                sh '''
-                    export KUBECONFIG="${KUBECONFIG_FILE}"
-                    NAMESPACE="odoo-${DEPLOY_ENV}"
+                container('helm') {
+                    sh '''
+                        unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy
+                        helm upgrade --install odoo-app "${CHART_PATH}" \
+                          --kubeconfig "${KUBECONFIG_FILE}" \
+                          --namespace "${DEPLOY_NAMESPACE}" \
+                          --create-namespace \
+                          -f "${CHART_PATH}/values-${DEPLOY_ENV}.yaml" \
+                          --set odoo.image.repository="docker.io/${DOCKERHUB_REPO}" \
+                          --set odoo.image.tag="${IMAGE_TAG}" \
+                          --set global.storageClass="longhorn" \
+                          --set ingress.className="cilium" \
+                          --wait \
+                          --timeout 5m
 
-                    helm upgrade --install odoo-app "${CHART_PATH}" \
-                      --namespace "${NAMESPACE}" \
-                      --create-namespace \
-                      -f "${CHART_PATH}/values-${DEPLOY_ENV}.yaml" \
-                      --set odoo.image.repository="docker.io/${DOCKERHUB_REPO}" \
-                      --set odoo.image.tag="${IMAGE_TAG}" \
-                      --wait \
-                      --timeout 5m
-
-                    kubectl rollout status deployment/odoo-app-odoo -n "${NAMESPACE}" --timeout=3m
-                    kubectl get pods,pvc,ingress -n "${NAMESPACE}"
-                '''
+                        kubectl --kubeconfig "${KUBECONFIG_FILE}" rollout status deployment/odoo-app-odoo -n "${DEPLOY_NAMESPACE}" --timeout=3m
+                        kubectl --kubeconfig "${KUBECONFIG_FILE}" get pods,pvc,ingress -n "${DEPLOY_NAMESPACE}"
+                    '''
+                }
             }
         }
     }
@@ -162,9 +299,8 @@ pipeline {
         always {
             archiveArtifacts artifacts: '*report*.json,results_json.json', allowEmptyArchive: true
             sh '''
-                docker logout docker.io >/dev/null 2>&1 || true
-                docker rmi "${FULL_IMAGE}" "${LATEST_IMAGE}" >/dev/null 2>&1 || true
-                rm -rf .rendered-manifests
+                rm -f "${IMAGE_TAR_PATH}" 2>/dev/null || true
+                rm -rf .rendered-manifests 2>/dev/null || true
             '''
         }
     }

@@ -9,6 +9,20 @@ metadata:
     app: odoo-devsecops-agent
 spec:
   containers:
+    - name: jnlp
+      env:
+        - name: HTTP_PROXY
+          value: "http://10.0.14.246:3128"
+        - name: HTTPS_PROXY
+          value: "http://10.0.14.246:3128"
+        - name: NO_PROXY
+          value: "localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc"
+        - name: http_proxy
+          value: "http://10.0.14.246:3128"
+        - name: https_proxy
+          value: "http://10.0.14.246:3128"
+        - name: no_proxy
+          value: "localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc"
     - name: gitleaks
       image: zricethezav/gitleaks:latest
       command: ["sh", "-c"]
@@ -115,6 +129,7 @@ spec:
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 

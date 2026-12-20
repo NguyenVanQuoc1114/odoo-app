@@ -11,7 +11,7 @@ odoo:
 
   persistence:
     enabled: true
-    size: 20Gi
+    size: 3Gi
     storageClass: "longhorn"
 
   resources:
@@ -23,9 +23,11 @@ odoo:
       memory: 2Gi
 
 postgresql:
+  # Workaround loi AppArmor chan POSIX signal tren RKE2 v1.37.3 / containerd 2.3.7 (Ubuntu 26.04 kernel 7.0)
+  appArmorUnconfined: true
   persistence:
     enabled: true
-    size: 20Gi
+    size: 3Gi
     storageClass: "longhorn"
 
   resources:

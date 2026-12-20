@@ -24,6 +24,10 @@ spec:
         runAsUser: 999
         runAsGroup: 999
         fsGroup: 999
+        {{- if .Values.postgresql.appArmorUnconfined }}
+        appArmorProfile:
+          type: Unconfined
+        {{- end }}
       containers:
         - name: postgresql
           image: "{{ .Values.postgresql.image.repository }}:{{ .Values.postgresql.image.tag }}"

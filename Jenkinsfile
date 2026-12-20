@@ -1,7 +1,7 @@
 pipeline {
     agent {
         kubernetes {
-            yaml '''
+            yaml """
 apiVersion: v1
 kind: Pod
 metadata:
@@ -12,15 +12,15 @@ spec:
     - name: jnlp
       env:
         - name: HTTP_PROXY
-          value: "http://10.0.14.246:3128"
+          value: "${params.SQUID_PROXY_URL ?: 'http://10.0.14.82:3128'}"
         - name: HTTPS_PROXY
-          value: "http://10.0.14.246:3128"
+          value: "${params.SQUID_PROXY_URL ?: 'http://10.0.14.82:3128'}"
         - name: NO_PROXY
           value: "localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc"
         - name: http_proxy
-          value: "http://10.0.14.246:3128"
+          value: "${params.SQUID_PROXY_URL ?: 'http://10.0.14.82:3128'}"
         - name: https_proxy
-          value: "http://10.0.14.246:3128"
+          value: "${params.SQUID_PROXY_URL ?: 'http://10.0.14.82:3128'}"
         - name: no_proxy
           value: "localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc"
     - name: gitleaks
@@ -100,7 +100,7 @@ spec:
         limits:
           cpu: 500m
           memory: 256Mi
-'''
+"""
         }
     }
 
@@ -108,6 +108,7 @@ spec:
         choice(name: 'DEPLOY_ENV', choices: ['prod', 'dev'], description: 'Target environment (values-prod.yaml or values-dev.yaml)')
         string(name: 'DEPLOY_NAMESPACE', defaultValue: 'odoo', description: 'Target Kubernetes namespace for Helm deployment')
         string(name: 'DOCKERHUB_REPO', defaultValue: 'hqqviet/odoo-app', description: 'Docker Hub repository (username/image)')
+        string(name: 'SQUID_PROXY_URL', defaultValue: 'http://10.0.14.82:3128', description: 'Squid proxy URL for private-subnet worker nodes')
         string(name: 'SONAR_SERVER', defaultValue: 'SonarQube', description: 'SonarQube server name configured in Jenkins')
         booleanParam(name: 'RUN_QUALITY_GATE', defaultValue: false, description: 'Wait for SonarQube Quality Gate result')
         booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip Helm deployment stage')
@@ -116,13 +117,13 @@ spec:
     environment {
         CHART_PATH      = 'helm/odoo-app'
         IMAGE_TAR_PATH  = 'odoo-app-image.tar'
-        SQUID_PROXY_URL = 'http://10.0.14.246:3128'
+        SQUID_PROXY_URL = "${params.SQUID_PROXY_URL}"
         SQUID_NO_PROXY  = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
-        HTTP_PROXY      = 'http://10.0.14.246:3128'
-        HTTPS_PROXY     = 'http://10.0.14.246:3128'
+        HTTP_PROXY      = "${params.SQUID_PROXY_URL}"
+        HTTPS_PROXY     = "${params.SQUID_PROXY_URL}"
         NO_PROXY        = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
-        http_proxy      = 'http://10.0.14.246:3128'
-        https_proxy     = 'http://10.0.14.246:3128'
+        http_proxy      = "${params.SQUID_PROXY_URL}"
+        https_proxy     = "${params.SQUID_PROXY_URL}"
         no_proxy        = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
         DOCKERHUB_CREDS = credentials('dockerhub-creds')
         KUBECONFIG_FILE = credentials('rke2-kubeconfig')

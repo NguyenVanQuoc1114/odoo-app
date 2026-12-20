@@ -16,7 +16,8 @@ Repository ứng dụng **Odoo 17** trọn gói cho quy trình DevSecOps và tri
 | Thành phần | Giá trị trong `values.yaml` / `values-prod.yaml` | Giá trị trong `values-dev.yaml` (Kind) |
 | :--- | :--- | :--- |
 | **StorageClass** | `longhorn` | `standard` |
-| **IngressClass** | `nginx` | `nginx` |
+| **IngressClass** | `cilium` | `nginx` |
+| **Namespace** | `odoo` | `odoo-dev` |
 | **Registry** | `docker.io/<your-dockerhub-user>/odoo-app` (Docker Hub) | `odoo-app:dev` (`IfNotPresent`) |
 
 ## Kiểm thử nhanh trên Kind K8s ở local

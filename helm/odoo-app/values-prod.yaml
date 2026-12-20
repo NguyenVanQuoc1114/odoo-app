@@ -38,13 +38,8 @@ postgresql:
 
 ingress:
   enabled: true
-  className: "nginx"
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: "200m"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
-    # Bỏ comment nếu dùng cert-manager trên RKE2:
-    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+  className: "cilium"
+  annotations: {}
   hosts:
     - host: odoo.prod.example.com
       paths:

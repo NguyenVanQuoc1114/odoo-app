@@ -82,13 +82,9 @@ postgresql:
 
 ingress:
   enabled: true
-  # Chốt IngressClass mặc định cho RKE2
-  className: "nginx"
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: "200m"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+  # Chốt IngressClass mặc định cho RKE2 (Cilium Ingress Controller)
+  className: "cilium"
+  annotations: {}
   hosts:
     - host: odoo.example.com
       paths:

@@ -52,6 +52,8 @@ odoo:
     failureThreshold: 6
 
 postgresql:
+  # Bat true neu cum dung containerd 2.3.7 / Ubuntu 26.04 kernel 7.0 (tranh loi AppArmor chan signal checkpoint)
+  appArmorUnconfined: false
   image:
     repository: "docker.io/library/postgres"
     tag: "15-alpine"

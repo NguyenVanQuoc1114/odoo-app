@@ -274,6 +274,7 @@ spec:
             steps {
                 container('helm') {
                     sh '''
+                        unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy
                         helm upgrade --install odoo-app "${CHART_PATH}" \
                           --kubeconfig "${KUBECONFIG_FILE}" \
                           --namespace "${DEPLOY_NAMESPACE}" \

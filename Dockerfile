@@ -1,5 +1,12 @@
 FROM odoo:17.0
 
+ARG http_proxy
+ARG https_proxy
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ARG no_proxy
+ARG NO_PROXY
+
 LABEL org.opencontainers.image.title="odoo-app" \
       org.opencontainers.image.description="Custom Odoo 17 image for RKE2 & DevSecOps pipeline" \
       org.opencontainers.image.vendor="DevOps Team"

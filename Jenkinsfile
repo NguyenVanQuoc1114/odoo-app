@@ -116,6 +116,8 @@ spec:
     environment {
         CHART_PATH      = 'helm/odoo-app'
         IMAGE_TAR_PATH  = 'odoo-app-image.tar'
+        SQUID_PROXY_URL = 'http://10.0.14.246:3128'
+        SQUID_NO_PROXY  = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
         HTTP_PROXY      = 'http://10.0.14.246:3128'
         HTTPS_PROXY     = 'http://10.0.14.246:3128'
         NO_PROXY        = 'localhost,127.0.0.1,10.0.0.0/16,10.42.0.0/16,10.43.0.0/16,.cluster.local,.svc'
@@ -221,9 +223,12 @@ spec:
                           --context "${PWD}" \
                           --dockerfile "${PWD}/Dockerfile" \
                           --destination "${FULL_IMAGE}" \
-                          --build-arg "http_proxy=${HTTP_PROXY}" \
-                          --build-arg "https_proxy=${HTTPS_PROXY}" \
-                          --build-arg "no_proxy=${NO_PROXY}" \
+                          --build-arg "http_proxy=${SQUID_PROXY_URL}" \
+                          --build-arg "https_proxy=${SQUID_PROXY_URL}" \
+                          --build-arg "HTTP_PROXY=${SQUID_PROXY_URL}" \
+                          --build-arg "HTTPS_PROXY=${SQUID_PROXY_URL}" \
+                          --build-arg "no_proxy=${SQUID_NO_PROXY}" \
+                          --build-arg "NO_PROXY=${SQUID_NO_PROXY}" \
                           --no-push \
                           --tar-path "${PWD}/${IMAGE_TAR_PATH}"
                     '''
@@ -293,8 +298,8 @@ spec:
         always {
             archiveArtifacts artifacts: '*report*.json,results_json.json', allowEmptyArchive: true
             sh '''
-                rm -f "${IMAGE_TAR_PATH}"
-                rm -rf .rendered-manifests
+                rm -f "${IMAGE_TAR_PATH}" 2>/dev/null || true
+                rm -rf .rendered-manifests 2>/dev/null || true
             '''
         }
     }

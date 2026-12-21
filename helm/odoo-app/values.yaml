@@ -87,15 +87,17 @@ ingress:
   # Chốt IngressClass mặc định cho RKE2 (Cilium Ingress Controller)
   className: "cilium"
   annotations: {}
+    # Bật cert-manager ClusterIssuer (đã bật sẵn trong values-prod.yaml):
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
   hosts:
-    - host: odoo.example.com
+    - host: odoo.k8s.odoo-app.com
       paths:
         - path: /
           pathType: Prefix
   tls: []
-  #  - secretName: odoo-tls
+  #  - secretName: odoo-prod-tls
   #    hosts:
-  #      - odoo.example.com
+  #      - odoo.k8s.odoo-app.com
 
 serviceAccount:
   create: true

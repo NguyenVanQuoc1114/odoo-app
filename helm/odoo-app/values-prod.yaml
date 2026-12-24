@@ -43,12 +43,13 @@ ingress:
   className: "cilium"
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    ingress.cilium.io/force-https: "false"
   hosts:
-    - host: odoo.k8s.odoo-app.com
+    - host: odoo.nt548group14.dpdns.org
       paths:
         - path: /
           pathType: Prefix
   tls:
     - secretName: odoo-prod-tls
       hosts:
-        - odoo.k8s.odoo-app.com
+        - odoo.nt548group14.dpdns.org

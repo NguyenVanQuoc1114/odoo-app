@@ -43,7 +43,6 @@ ingress:
   className: "cilium"
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    ingress.cilium.io/force-https: "false"
   hosts:
     - host: odoo.nt548group14.dpdns.org
       paths:

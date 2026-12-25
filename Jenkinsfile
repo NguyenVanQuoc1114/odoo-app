@@ -111,7 +111,7 @@ spec:
         string(name: 'SQUID_PROXY_URL', defaultValue: 'http://10.0.14.82:3128', description: 'Squid proxy URL for private-subnet worker nodes')
         string(name: 'INGRESS_HOST', defaultValue: '', description: 'Optional Ingress host override (e.g. odoo.k8s.yourdomain.com); leave empty to use values file')
         string(name: 'SONAR_SERVER', defaultValue: 'SonarQube', description: 'SonarQube server name configured in Jenkins')
-        booleanParam(name: 'RUN_QUALITY_GATE', defaultValue: false, description: 'Wait for SonarQube Quality Gate result')
+        booleanParam(name: 'RUN_QUALITY_GATE', defaultValue: true, description: 'Wait for SonarQube Quality Gate result')
         booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip Helm deployment stage')
     }
 

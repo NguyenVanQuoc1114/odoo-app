@@ -109,6 +109,7 @@ spec:
         string(name: 'DEPLOY_NAMESPACE', defaultValue: 'odoo', description: 'Target Kubernetes namespace for Helm deployment')
         string(name: 'DOCKERHUB_REPO', defaultValue: 'hqqviet/odoo-app', description: 'Docker Hub repository (username/image)')
         string(name: 'SQUID_PROXY_URL', defaultValue: 'http://10.0.14.82:3128', description: 'Squid proxy URL for private-subnet worker nodes')
+        string(name: 'INGRESS_HOST', defaultValue: '', description: 'Optional Ingress host override (e.g. odoo.k8s.yourdomain.com); leave empty to use values file')
         string(name: 'SONAR_SERVER', defaultValue: 'SonarQube', description: 'SonarQube server name configured in Jenkins')
         booleanParam(name: 'RUN_QUALITY_GATE', defaultValue: false, description: 'Wait for SonarQube Quality Gate result')
         booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip Helm deployment stage')
@@ -276,6 +277,11 @@ spec:
                 container('helm') {
                     sh '''
                         unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy
+                        INGRESS_ARGS=""
+                        if [ -n "${INGRESS_HOST}" ]; then
+                            INGRESS_ARGS="--set ingress.hosts[0].host=${INGRESS_HOST} --set ingress.tls[0].hosts[0]=${INGRESS_HOST}"
+                        fi
+
                         helm upgrade --install odoo-app "${CHART_PATH}" \
                           --kubeconfig "${KUBECONFIG_FILE}" \
                           --namespace "${DEPLOY_NAMESPACE}" \
@@ -285,6 +291,7 @@ spec:
                           --set odoo.image.tag="${IMAGE_TAG}" \
                           --set global.storageClass="longhorn" \
                           --set ingress.className="cilium" \
+                          ${INGRESS_ARGS} \
                           --wait \
                           --timeout 5m
 

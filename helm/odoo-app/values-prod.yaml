@@ -41,13 +41,14 @@ postgresql:
 ingress:
   enabled: true
   className: "cilium"
-  annotations: {}
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
   hosts:
-    - host: odoo.prod.example.com
+    - host: odoo.nt548group14.dpdns.org
       paths:
         - path: /
           pathType: Prefix
-  tls: []
-  #  - secretName: odoo-prod-tls
-  #    hosts:
-  #      - odoo.prod.example.com
+  tls:
+    - secretName: odoo-prod-tls
+      hosts:
+        - odoo.nt548group14.dpdns.org
